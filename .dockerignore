@@ -1,0 +1,16 @@
+node_modules/
+.git/
+.venv/
+.venv-1/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+
+# Don't ignore these if you need them pre-uploaded, 
+# but usually vector_db and best.pt should be tracked by Git/LFS in HF Spaces
+# vector_db/
+# best.pt
+
+style-muse-ai/dist/
+uploads/

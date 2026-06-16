@@ -1,0 +1,20 @@
+[
+  {
+    "image_id": "f5e44f52a12ca873.jpg",
+    "user_id": "user_y1m81xfb",
+    "timestamp": "2026-06-16T05:32:23.424767+00:00",
+    "labels": {
+      "category": "pants",
+      "subcategory": "jeans",
+      "colors": [
+        "blue"
+      ],
+      "styles": [
+        "streetwear"
+      ],
+      "material": "denim",
+      "pattern": "solid",
+      "aesthetic": "old money"
+    }
+  }
+]
