@@ -62,15 +62,6 @@ try:
 except Exception as e:
     print(f"Warning: Could not load vector database: {e}")
 
-# ── Endpoints ─────────────────────────────────────────────────
-@app.get("/")
-def root():
-    return {
-        "status":  "Fashion Visual Retrieval API",
-        "vectors": db.total_vectors,
-        "outfits": db.total_outfits,
-    }
-
 @app.post("/detect")
 async def detect(file: UploadFile = File(...)):
     """
