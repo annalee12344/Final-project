@@ -54,9 +54,11 @@ attr_extractor = AttributeExtractor(embedder)
 
 print("Loading database...")
 db = VectorDatabase(DB_DIR, dim=embedder.dim)
-db.load()
-
-print(f"Ready — {db.total_vectors} vectors | {db.total_outfits} outfits")
+try:
+    db.load()
+    print(f"Ready — {db.total_vectors} vectors | {db.total_outfits} outfits")
+except Exception as e:
+    print(f"Warning: Could not load vector database: {e}")
 
 # ── Endpoints ─────────────────────────────────────────────────
 @app.get("/")
