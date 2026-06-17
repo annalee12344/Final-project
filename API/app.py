@@ -27,9 +27,11 @@ YOLO_PATH  = "./best.pt"
 UPLOAD_DIR = "./uploads"
 DATASET_DIR        = "./Dataset"
 ANNOTATIONS_FILE   = "./data/annotations.json"
+RATINGS_FILE       = "./data/ratings.json"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 os.makedirs("./data", exist_ok=True)
 _ann_lock = threading.Lock()
+_rating_lock = threading.Lock()
 
 
 # ── Init ──────────────────────────────────────────────────────
@@ -42,11 +44,7 @@ app.add_middleware(
 )
 
 print("Loading YOLO...")
-if os.path.exists(YOLO_PATH):
-    detector = FashionDetector(YOLO_PATH, conf=0.5)
-else:
-    print(f"Warning: {YOLO_PATH} not found. Detection disabled.")
-    detector = None
+detector = FashionDetector(YOLO_PATH, conf=0.5)
 
 print("Loading CLIP...")
 embedder = CLIPEmbedder("ViT-L/14")
@@ -56,11 +54,18 @@ attr_extractor = AttributeExtractor(embedder)
 
 print("Loading database...")
 db = VectorDatabase(DB_DIR, dim=embedder.dim)
-try:
-    db.load()
-    print(f"Ready — {db.total_vectors} vectors | {db.total_outfits} outfits")
-except Exception as e:
-    print(f"Warning: Could not load vector database: {e}")
+db.load()
+
+print(f"Ready — {db.total_vectors} vectors | {db.total_outfits} outfits")
+
+# ── Endpoints ─────────────────────────────────────────────────
+@app.get("/")
+def root():
+    return {
+        "status":  "Fashion Visual Retrieval API",
+        "vectors": db.total_vectors,
+        "outfits": db.total_outfits,
+    }
 
 @app.post("/detect")
 async def detect(file: UploadFile = File(...)):
@@ -72,9 +77,6 @@ async def detect(file: UploadFile = File(...)):
     img_path = f"{UPLOAD_DIR}/{uuid.uuid4()}.jpg"
     image    = Image.open(io.BytesIO(contents)).convert("RGB")
     image.save(img_path)
-
-    if detector is None:
-        return {"error": "Detector not loaded", "items": []}
 
     pairs = detector.detect_with_crops(img_path, image=image)
     items = []
@@ -121,9 +123,6 @@ async def search(
         }
 
     # Detect source image
-    if detector is None:
-        return {"error": "Detector not loaded", "results": []}
-
     image = Image.open(image_id).convert("RGB")
     pairs = detector.detect_with_crops(image_id, image=image)
 
@@ -210,6 +209,19 @@ def _save_annotations(anns: list):
     with open(ANNOTATIONS_FILE, "w", encoding="utf-8") as f:
         json.dump(anns, f, indent=2, ensure_ascii=False)
 
+def _load_ratings() -> list:
+    if not os.path.exists(RATINGS_FILE):
+        return []
+    with open(RATINGS_FILE, "r", encoding="utf-8") as f:
+        try:
+            return json.load(f)
+        except json.JSONDecodeError:
+            return []
+
+def _save_ratings(ratings: list):
+    with open(RATINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(ratings, f, indent=2, ensure_ascii=False)
+
 # ── Dataset Studio Endpoints ───────────────────────────────────
 @app.get("/api/dataset/random-unlabeled")
 def random_unlabeled(user_id: str = Query(..., description="User ID requesting an image")):
@@ -268,10 +280,55 @@ class AnnotationLabels(BaseModel):
     pattern: Optional[str] = None
     aesthetic: Optional[str] = None
 
+class AnnotatedItem(BaseModel):
+    item_id: int
+    bbox: list[float]
+    labels: AnnotationLabels
+
 class AnnotationRequest(BaseModel):
     image_id: str
     user_id: str
-    labels: AnnotationLabels
+    items: list[AnnotatedItem]
+
+class RatingRequest(BaseModel):
+    query_text: str
+    recommendation_id: str
+    recommendation_title: str
+    rank: int
+    rating: int
+
+@app.post("/api/ratings")
+def post_rating(req: RatingRequest):
+    """Save a 1-5 point rating for a recommendation result."""
+    if not req.query_text.strip():
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=400, content={"error": "query_text is required"})
+    if not req.recommendation_id.strip():
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=400, content={"error": "recommendation_id is required"})
+    if not (1 <= req.rating <= 5):
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=400, content={"error": "rating must be between 1 and 5"})
+        
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "query_text": req.query_text,
+        "recommendation_id": req.recommendation_id,
+        "recommendation_title": req.recommendation_title,
+        "rank": req.rank,
+        "rating": req.rating,
+    }
+    with _rating_lock:
+        ratings = _load_ratings()
+        ratings.append(record)
+        _save_ratings(ratings)
+    return {"success": True}
+
+@app.get("/api/ratings")
+def get_ratings():
+    """Return all stored ratings."""
+    with _rating_lock:
+        return _load_ratings()
 
 @app.post("/api/annotations")
 def post_annotation(req: AnnotationRequest):
@@ -280,15 +337,22 @@ def post_annotation(req: AnnotationRequest):
         "image_id":  req.image_id,
         "user_id":   req.user_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "labels": {
-            "category":   req.labels.category,
-            "subcategory": req.labels.subcategory,
-            "colors":     req.labels.colors,
-            "styles":     req.labels.styles,
-            "material":   req.labels.material,
-            "pattern":    req.labels.pattern,
-            "aesthetic":  req.labels.aesthetic,
-        }
+        "items": [
+            {
+                "item_id": item.item_id,
+                "bbox": item.bbox,
+                "labels": {
+                    "category":    item.labels.category,
+                    "subcategory": item.labels.subcategory,
+                    "colors":      item.labels.colors,
+                    "styles":      item.labels.styles,
+                    "material":    item.labels.material,
+                    "pattern":     item.labels.pattern,
+                    "aesthetic":   item.labels.aesthetic,
+                }
+            }
+            for item in req.items
+        ]
     }
     with _ann_lock:
         anns = _load_annotations()
@@ -296,6 +360,37 @@ def post_annotation(req: AnnotationRequest):
         _save_annotations(anns)
 
     return {"success": True, "annotation_id": f"{req.user_id}_{req.image_id}"}
+
+@app.get("/api/dataset/detect-image")
+def detect_dataset_image(image_id: str = Query(...)):
+    """Run YOLO on a dataset image and return detected items with bounding boxes."""
+    raw_path = os.path.join(DATASET_DIR, os.path.basename(image_id))
+    if not os.path.exists(raw_path):
+        return JSONResponse(status_code=404, content={"error": "Image not found"})
+
+    image = Image.open(raw_path).convert("RGB")
+    
+    if detector is None:
+        # Fallback if no YOLO: return full image as 1 item
+        width, height = image.size
+        return {
+            "image_id": image_id,
+            "items": [{
+                "item_id": 1,
+                "bbox": [0, 0, width, height],
+                "class_name": "Unknown"
+            }]
+        }
+
+    pairs = detector.detect_with_crops(raw_path, image=image)
+    items = []
+    for idx, (detected_item, _) in enumerate(pairs):
+        items.append({
+            "item_id": idx + 1,
+            "bbox": detected_item.bbox,
+            "class_name": detected_item.class_name
+        })
+    return {"image_id": image_id, "items": items}
 
 
 @app.get("/api/annotations/user-history")
