@@ -68,10 +68,10 @@ except Exception as e:
     print(f"Warning: Could not load vector database: {e}")
 
 # ── Endpoints ─────────────────────────────────────────────────
-@app.get("/")
-def root():
+@app.get("/api")
+def api_info():
     return {
-        "status":  "Fashion Visual Retrieval API",
+        "status": "Fashion Visual Retrieval API",
         "vectors": db.total_vectors,
         "outfits": db.total_outfits,
     }
@@ -419,6 +419,10 @@ def user_history(user_id: str = Query(..., description="User ID")):
 # ── Static Frontend Serving ────────────────────────────────────
 if os.path.exists("static/assets"):
     app.mount("/assets", StaticFiles(directory="static/assets"), name="assets")
+    
+@app.get("/")
+async def index():
+    return FileResponse("static/index.html")
 
 @app.exception_handler(404)
 async def custom_404_handler(request, exc):
