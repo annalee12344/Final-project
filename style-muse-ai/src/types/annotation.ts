@@ -11,11 +11,17 @@ export interface AnnotationLabels {
   aesthetic?: string;
 }
 
+export interface AnnotatedItem {
+  item_id: number;
+  bbox: number[];
+  labels: AnnotationLabels;
+}
+
 export interface Annotation {
   image_id: string;
   user_id: string;
   timestamp: string;
-  labels: AnnotationLabels;
+  items: AnnotatedItem[];
 }
 
 export interface DatasetImage {

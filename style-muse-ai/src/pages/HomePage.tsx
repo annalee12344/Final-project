@@ -32,6 +32,7 @@ interface HomePageProps {
   setSelectedIdx: (value: number) => void;
   userQuery: string;
   setUserQuery: (value: string) => void;
+  lastSearchedQuery: string;
   taxonomy: TaxonomyData;
   loading: boolean;
   results: OutfitResult[];
@@ -47,6 +48,7 @@ export default function HomePage({
   setSelectedIdx,
   userQuery,
   setUserQuery,
+  lastSearchedQuery,
   taxonomy,
   loading,
   results,
@@ -388,7 +390,7 @@ export default function HomePage({
             if (idx >= 0) setCompareIndex(idx);
             setCompareOpen(true);
           }}
-          uploadedImage={preview}
+          userQuery={lastSearchedQuery}
         />
       )}
     </div>

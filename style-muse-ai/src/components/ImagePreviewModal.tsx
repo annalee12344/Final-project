@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Bookmark, ThumbsUp, ThumbsDown } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import LazyImage from "@/components/LazyImage";
 import AIScoreRing from "@/components/AIScoreRing";
 import type { OutfitResult } from "@/api";
+import { submitRating } from "@/api";
+import { toast } from "sonner";
 
 interface ImagePreviewModalProps {
   open: boolean;
@@ -13,7 +15,7 @@ interface ImagePreviewModalProps {
   currentIndex: number;
   onNavigate: (index: number) => void;
   onCompare?: (item: OutfitResult) => void;
-  uploadedImage?: string;
+  userQuery: string;
 }
 
 export default function ImagePreviewModal({
@@ -24,11 +26,45 @@ export default function ImagePreviewModal({
   currentIndex,
   onNavigate,
   onCompare,
-  uploadedImage,
+  userQuery,
 }: ImagePreviewModalProps) {
-  const [liked, setLiked] = useState<boolean | null>(null);
-  const [rating, setRating] = useState<number | null>(null);
-  const [tag, setTag] = useState<string | null>(null);
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleRate = async (value: number) => {
+    console.log("Star clicked");
+    if (!current) {
+      console.warn("No current item available to rate");
+      return;
+    }
+
+    const payload = {
+      query_text: userQuery,
+      recommendation_id: current.outfit_id,
+      recommendation_title: current.target_class || "Unknown Item",
+      rank: currentIndex + 1,
+      rating: value,
+    };
+    console.log("Sending rating", payload);
+
+    if (ratings[current.outfit_id]) {
+      toast.info("You have already rated this recommendation.");
+      return;
+    }
+    
+    setIsSubmitting(true);
+    try {
+      const result = await submitRating(payload);
+      console.log("Backend response:", result);
+      setRatings(prev => ({ ...prev, [current.outfit_id]: value }));
+      toast.success("Rating submitted successfully!");
+    } catch (error) {
+      console.error("Submit rating error:", error);
+      toast.error("Failed to submit rating.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const current = items[currentIndex];
   const image = current
@@ -38,17 +74,6 @@ export default function ImagePreviewModal({
   const percent = Math.round(score * 100);
   const prevIndex = currentIndex > 0 ? currentIndex - 1 : currentIndex;
   const nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : currentIndex;
-
-  const tags = useMemo(
-    () => [
-      "More like this",
-      "Too different",
-      "Better color match",
-      "Better style match",
-      "Better silhouette",
-    ],
-    []
-  );
 
   const attrChips = useMemo(() => {
     const attrs = current?.target_attrs;
@@ -175,11 +200,6 @@ export default function ImagePreviewModal({
                 >
                   Quick compare
                 </button>
-                {uploadedImage && (
-                  <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-                    Uploaded look linked
-                  </span>
-                )}
               </div>
             </div>
 
@@ -187,55 +207,35 @@ export default function ImagePreviewModal({
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Feedback</p>
-                  <h3 className="mt-2 font-display text-xl">Was this useful?</h3>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    className={`h-10 w-10 rounded-full border ${
-                      liked === true ? "border-foreground bg-foreground text-background" : "border-border"
-                    }`}
-                    onClick={() => setLiked(true)}
-                  >
-                    <ThumbsUp className="h-4 w-4" />
-                  </button>
-                  <button
-                    className={`h-10 w-10 rounded-full border ${
-                      liked === false ? "border-foreground bg-foreground text-background" : "border-border"
-                    }`}
-                    onClick={() => setLiked(false)}
-                  >
-                    <ThumbsDown className="h-4 w-4" />
-                  </button>
+                  <h3 className="mt-2 font-display text-xl">Rate this recommendation</h3>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <button
-                    key={value}
-                    onClick={() => setRating(value)}
-                    className={`h-9 w-9 rounded-full border text-xs ${
-                      rating === value
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border text-muted-foreground hover:border-foreground/50"
-                    }`}
-                  >
-                    {value}
-                  </button>
-                ))}
-                <span className="flex items-center text-xs text-muted-foreground">Rate quality</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {tags.map((value) => (
-                  <button
-                    key={value}
-                    onClick={() => setTag(value)}
-                    className={`rounded-full border px-3 py-1 text-xs ${
-                      tag === value ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
-                    }`}
-                  >
-                    {value}
-                  </button>
-                ))}
+              <div className="flex flex-wrap gap-2 items-center">
+                {[1, 2, 3, 4, 5].map((value) => {
+                  const currentRating = ratings[current?.outfit_id ?? ""];
+                  const isSelected = currentRating === value;
+                  const hasRated = currentRating !== undefined;
+                  
+                  return (
+                    <button
+                      key={value}
+                      onClick={() => handleRate(value)}
+                      disabled={hasRated || isSubmitting}
+                      className={`h-10 w-10 rounded-full border text-sm font-medium transition-colors ${
+                        isSelected
+                          ? "border-foreground bg-foreground text-background"
+                          : hasRated 
+                            ? "border-border text-muted-foreground opacity-50 cursor-not-allowed"
+                            : "border-border text-foreground hover:border-foreground/50"
+                      }`}
+                    >
+                      {value}
+                    </button>
+                  );
+                })}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {ratings[current?.outfit_id ?? ""] ? "Rating submitted" : "1 = Poor, 5 = Excellent"}
+                </span>
               </div>
             </div>
           </div>

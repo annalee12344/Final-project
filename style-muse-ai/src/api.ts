@@ -4,9 +4,10 @@ import type {
   AnnotationLabels,
   SubmitAnnotationResponse,
   UserHistoryResponse,
+  AnnotatedItem,
 } from "./types/annotation"
 
-export type { DatasetImage, Annotation, AnnotationLabels, SubmitAnnotationResponse, UserHistoryResponse }
+export type { DatasetImage, Annotation, AnnotationLabels, SubmitAnnotationResponse, UserHistoryResponse, AnnotatedItem }
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
 
@@ -87,6 +88,26 @@ export async function searchOutfit(
   return res.json()
 }
 
+// ── Rating API ───────────────────────────────────────────────
+
+export interface RatingPayload {
+  query_text: string;
+  recommendation_id: string;
+  recommendation_title: string;
+  rank: number;
+  rating: number;
+}
+
+export async function submitRating(payload: RatingPayload): Promise<{ success: boolean }> {
+  const res = await fetch(`${API_BASE}/api/ratings`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(`Submit rating failed (${res.status})`)
+  return res.json()
+}
+
 // ── Dataset Studio API ─────────────────────────────────────────
 
 export async function fetchRandomUnlabeled(userId: string): Promise<DatasetImage> {
@@ -95,15 +116,30 @@ export async function fetchRandomUnlabeled(userId: string): Promise<DatasetImage
   return res.json()
 }
 
+export interface DatasetImageDetection {
+  image_id: string;
+  items: {
+    item_id: number;
+    bbox: number[];
+    class_name: string;
+  }[];
+}
+
+export async function detectDatasetImage(imageId: string): Promise<DatasetImageDetection> {
+  const res = await fetch(`${API_BASE}/api/dataset/detect-image?image_id=${encodeURIComponent(imageId)}`)
+  if (!res.ok) throw new Error(`Detect failed (${res.status})`)
+  return res.json()
+}
+
 export async function submitAnnotation(
   imageId: string,
   userId: string,
-  labels: AnnotationLabels
+  items: AnnotatedItem[]
 ): Promise<SubmitAnnotationResponse> {
   const res = await fetch(`${API_BASE}/api/annotations`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image_id: imageId, user_id: userId, labels }),
+    body: JSON.stringify({ image_id: imageId, user_id: userId, items }),
   })
   if (!res.ok) throw new Error(`Submit failed (${res.status})`)
   return res.json()

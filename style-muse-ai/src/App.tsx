@@ -49,6 +49,7 @@ export default function App() {
   const [items, setItems] = useState<DetectedItem[]>([]);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [userQuery, setUserQuery] = useState("");
+  const [lastSearchedQuery, setLastSearchedQuery] = useState("");
   const [taxonomy, setTaxonomy] = useState({
     classes: [] as string[],
     colors: [] as string[],
@@ -92,6 +93,7 @@ export default function App() {
     setLoading(true);
     setItems([]);
     setResults([]);
+    setLastSearchedQuery("");
     toast.info("Analyzing your image...");
     try {
       const data = await detectItems(file);
@@ -121,6 +123,7 @@ export default function App() {
     toast.info("Searching...");
     try {
       const data = await searchOutfit(imageId, selectedIdx, userQuery);
+      setLastSearchedQuery(userQuery.trim());
       setResults(data.results);
       toast.success(`Found ${data.results.length} recommendations.`);
     } catch (error) {
@@ -172,6 +175,7 @@ export default function App() {
                   setSelectedIdx={setSelectedIdx}
                   userQuery={userQuery}
                   setUserQuery={setUserQuery}
+                  lastSearchedQuery={lastSearchedQuery}
                   taxonomy={taxonomy}
                   loading={loading}
                   results={results}
