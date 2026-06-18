@@ -249,9 +249,9 @@ def random_unlabeled(user_id: str = Query(..., description="User ID requesting a
 
     # Scan dataset directory
     if not os.path.exists(IMAGE_DIR):
-    return JSONResponse(
-        status_code=404,
-        content={"error": "Images directory not found"}
+        return JSONResponse(
+            status_code=404,
+            content={"error": "Images directory not found"}  
     )
 
     all_images = [
