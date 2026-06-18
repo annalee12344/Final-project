@@ -32,7 +32,7 @@ IMAGE_DIR = os.path.join(DATASET_DIR, "Đã lọc 1")
 DB_DIR = os.path.join(DATASET_DIR, "vector_db")
 
 YOLO_PATH = "./best.pt"
-UPLOAD_DIR = "./uploads
+UPLOAD_DIR = "./uploads"
 ANNOTATIONS_FILE   = "./data/annotations.json"
 RATINGS_FILE       = "./data/ratings.json"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
