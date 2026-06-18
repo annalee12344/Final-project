@@ -28,6 +28,7 @@ UPLOAD_DIR = "./uploads"
 DATASET_DIR = snapshot_download(
     repo_id="annalee12345/Outift",
     repo_type="dataset"
+    token=os.getenv("HF_TOKEN")
 )
 
 IMAGE_DIR = os.path.join(DATASET_DIR, "Đã lọc 1")
