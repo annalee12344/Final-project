@@ -111,9 +111,10 @@ export default function HomePage({
   const buildImageUrl = (rawUrl: string) => {
     if (!rawUrl) return "";
     if (rawUrl.startsWith("http")) return rawUrl;
-    const path = rawUrl.startsWith("/image?path=")
+    let path = rawUrl.startsWith("/image?path=")
       ? rawUrl.replace("/image?path=", "")
       : rawUrl;
+    path = path.replace(/\\/g, "/");
     return `${API_BASE}/image?path=${encodeURIComponent(path)}`;
   };
 

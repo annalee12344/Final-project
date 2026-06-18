@@ -68,7 +68,7 @@ export default function ImagePreviewModal({
 
   const current = items[currentIndex];
   const image = current
-    ? `${API_BASE}/image?path=${encodeURIComponent(current.image_url.replace("/image?path=", ""))}`
+    ? `${API_BASE}/image?path=${encodeURIComponent(current.image_url.replace("/image?path=", "").replace(/\\/g, "/"))}`
     : "";
   const score = current ? Math.min(1, Math.max(0.1, current.final_score)) : 0;
   const percent = Math.round(score * 100);
@@ -141,7 +141,7 @@ export default function ImagePreviewModal({
                     onClick={() => onNavigate(idx)}
                   >
                     <LazyImage
-                      src={`${API_BASE}/image?path=${encodeURIComponent(item.image_url.replace("/image?path=", ""))}`}
+                      src={`${API_BASE}/image?path=${encodeURIComponent(item.image_url.replace("/image?path=", "").replace(/\\/g, "/"))}`}
                       alt="Related"
                       className="h-24 w-full object-cover"
                     />
