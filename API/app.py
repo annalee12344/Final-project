@@ -246,12 +246,15 @@ def random_unlabeled(user_id: str = Query(..., description="User ID requesting a
         ann_count[a["image_id"]] = ann_count.get(a["image_id"], 0) + 1
 
     # Scan dataset directory
-    if not os.path.exists(DATASET_DIR):
-        return JSONResponse(status_code=404, content={"error": "Dataset directory not found"})
+    if not os.path.exists(IMAGE_DIR):
+    return JSONResponse(
+        status_code=404,
+        content={"error": "Images directory not found"}
+    )
 
     all_images = [
-        f for f in os.listdir(DATASET_DIR)
-        if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+    f for f in os.listdir(IMAGE_DIR)
+    if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
     ]
     if not all_images:
         return JSONResponse(status_code=404, content={"error": "No images in dataset"})
@@ -270,9 +273,9 @@ def random_unlabeled(user_id: str = Query(..., description="User ID requesting a
     chosen = random.choice(pool)
 
     return {
-        "image_id": chosen,
-        "image_url": f"/image?path=Dataset/{chosen}",
-        "annotation_count": ann_count.get(chosen, 0),
+    "image_id": chosen,
+    "image_url": f"/image?path={chosen}",
+    "annotation_count": ann_count.get(chosen, 0),
     }
 
 
@@ -369,7 +372,7 @@ def post_annotation(req: AnnotationRequest):
 @app.get("/api/dataset/detect-image")
 def detect_dataset_image(image_id: str = Query(...)):
     """Run YOLO on a dataset image and return detected items with bounding boxes."""
-    raw_path = os.path.join(DATASET_DIR, os.path.basename(image_id))
+    raw_path = os.path.join(IMAGE_DIR, os.path.basename(image_id))
     if not os.path.exists(raw_path):
         return JSONResponse(status_code=404, content={"error": "Image not found"})
 
