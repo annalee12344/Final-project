@@ -22,10 +22,15 @@ from taxonomy  import (
 )
 
 # ── Config ────────────────────────────────────────────────────
-DB_DIR     = "./vector_db"
+DB_DIR = os.path.join(DATASET_DIR, "vector_db")
 YOLO_PATH  = "./best.pt"
 UPLOAD_DIR = "./uploads"
-DATASET_DIR        = "./Dataset"
+DATASET_DIR = snapshot_download(
+    repo_id="annalee12345/Outift",
+    repo_type="dataset"
+)
+
+IMAGE_DIR = os.path.join(DATASET_DIR, "Đã lọc 1")
 ANNOTATIONS_FILE   = "./data/annotations.json"
 RATINGS_FILE       = "./data/ratings.json"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -160,19 +165,17 @@ async def search(
 
 @app.get("/image")
 def get_image(path: str):
-    raw_path = path.replace("/", os.sep)
-    if os.path.exists(raw_path):
-        return FileResponse(raw_path)
+    filename = os.path.basename(path)
+    image_path = os.path.join(IMAGE_DIR, filename)
 
-    # Fallback: resolve by basename in local Dataset folder
-    filename = os.path.basename(raw_path)
-    local_path = os.path.join("Dataset", filename)
-    if os.path.exists(local_path):
-        return FileResponse(local_path)
+    if os.path.exists(image_path):
+        return FileResponse(image_path)
 
     return JSONResponse(
         status_code=404,
-        content={"error": f"Not found: {raw_path}", "fallback": local_path},
+        content={
+            "error": f"Image not found: {filename}"
+        },
     )
 
 @app.get("/taxonomy")
