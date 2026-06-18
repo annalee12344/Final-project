@@ -251,7 +251,7 @@ def random_unlabeled(user_id: str = Query(..., description="User ID requesting a
     return JSONResponse(
         status_code=404,
         content={"error": "Images directory not found"}
-    )
+        )
 
     all_images = [
     f for f in os.listdir(IMAGE_DIR)
