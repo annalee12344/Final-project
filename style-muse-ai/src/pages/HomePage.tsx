@@ -11,8 +11,9 @@ import {
 import AIScoreRing from "@/components/AIScoreRing";
 import LazyImage from "@/components/LazyImage";
 import CompareModal from "@/components/CompareModal";
-import ImagePreviewModal from "@/components/ImagePreviewModal";
-import type { DetectedItem, OutfitResult } from "@/api";
+import ResultsSkeleton from "../components/ResultsSkeleton";
+import { DetectedItem, OutfitResult, API_BASE } from "../api";
+import StyleFilter from "../components/StyleFilter";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -110,11 +111,10 @@ export default function HomePage({
   const buildImageUrl = (rawUrl: string) => {
     if (!rawUrl) return "";
     if (rawUrl.startsWith("http")) return rawUrl;
-    const base = "http://localhost:8000";
     const path = rawUrl.startsWith("/image?path=")
       ? rawUrl.replace("/image?path=", "")
       : rawUrl;
-    return `${base}/image?path=${encodeURIComponent(path)}`;
+    return `${API_BASE}/image?path=${encodeURIComponent(path)}`;
   };
 
   return (

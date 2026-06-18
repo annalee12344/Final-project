@@ -11,13 +11,15 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import UploadPrompt from "@/components/UploadPrompt";
 import {
   fetchRandomUnlabeled,
   submitAnnotation,
   fetchUserHistory,
   detectDatasetImage,
+  API_BASE,
 } from "@/api";
+import { cn } from "@/lib/utils";
 import type {
   DatasetImage,
   Annotation,
@@ -45,8 +47,6 @@ interface TaxonomyFull {
   styles: string[];
   aesthetics: string[];
 }
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
 // ── Multi-select chip component ─────────────────────────────────
 function MultiChip({

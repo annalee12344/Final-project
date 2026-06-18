@@ -9,7 +9,7 @@ import type {
 
 export type { DatasetImage, Annotation, AnnotationLabels, SubmitAnnotationResponse, UserHistoryResponse, AnnotatedItem }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
 
 export interface DetectedItem {
   index: number

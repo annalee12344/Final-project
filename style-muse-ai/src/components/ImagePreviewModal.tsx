@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import LazyImage from "@/components/LazyImage";
 import AIScoreRing from "@/components/AIScoreRing";
 import type { OutfitResult } from "@/api";
-import { submitRating } from "@/api";
+import { submitRating, API_BASE } from "@/api";
 import { toast } from "sonner";
 
 interface ImagePreviewModalProps {
@@ -68,7 +68,7 @@ export default function ImagePreviewModal({
 
   const current = items[currentIndex];
   const image = current
-    ? `http://localhost:8000/image?path=${encodeURIComponent(current.image_url.replace("/image?path=", ""))}`
+    ? `${API_BASE}/image?path=${encodeURIComponent(current.image_url.replace("/image?path=", ""))}`
     : "";
   const score = current ? Math.min(1, Math.max(0.1, current.final_score)) : 0;
   const percent = Math.round(score * 100);
@@ -141,7 +141,7 @@ export default function ImagePreviewModal({
                     onClick={() => onNavigate(idx)}
                   >
                     <LazyImage
-                      src={`http://localhost:8000/image?path=${encodeURIComponent(item.image_url.replace("/image?path=", ""))}`}
+                      src={`${API_BASE}/image?path=${encodeURIComponent(item.image_url.replace("/image?path=", ""))}`}
                       alt="Related"
                       className="h-24 w-full object-cover"
                     />

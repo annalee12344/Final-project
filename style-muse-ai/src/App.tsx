@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, Link, useLocation } from "react-router-dom";
 import { Upload, Moon, Sun, Tag, Search } from "lucide-react";
-import { detectItems, searchOutfit, DetectedItem, OutfitResult } from "./api";
+import { detectItems, searchOutfit, DetectedItem, OutfitResult, API_BASE } from "./api";
 import HomePage from "./pages/HomePage";
 import DatasetStudioPage from "./pages/DatasetStudioPage";
 import NotFound from "./pages/NotFound";
@@ -68,7 +68,7 @@ export default function App() {
   }, [darkMode]);
 
   useEffect(() => {
-    fetch("http://localhost:8000/taxonomy")
+    fetch(`${API_BASE}/taxonomy`)
       .then((r) => r.json())
       .then((data) => setTaxonomy({
         classes: data.classes ?? [],
