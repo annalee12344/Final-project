@@ -3,8 +3,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import LazyImage from "@/components/LazyImage";
 import AIScoreRing from "@/components/AIScoreRing";
-import type { OutfitResult } from "@/api";
-import { submitRating, API_BASE } from "@/api";
+import { OutfitResult, API_BASE } from "@/api";
+import { submitRating } from "@/api";
 import { toast } from "sonner";
 
 interface ImagePreviewModalProps {

@@ -11,9 +11,8 @@ import {
 import AIScoreRing from "@/components/AIScoreRing";
 import LazyImage from "@/components/LazyImage";
 import CompareModal from "@/components/CompareModal";
-import ResultsSkeleton from "../components/ResultsSkeleton";
+import ImagePreviewModal from "@/components/ImagePreviewModal";
 import { DetectedItem, OutfitResult, API_BASE } from "../api";
-import StyleFilter from "../components/StyleFilter";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
