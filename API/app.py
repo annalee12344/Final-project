@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional
 import uvicorn
-
+from huggingface_hub import snapshot_download
 from detector  import FashionDetector
 from embedder  import CLIPEmbedder
 from attribute_extractor import AttributeExtractor
@@ -22,9 +22,6 @@ from taxonomy  import (
 )
 
 # ── Config ────────────────────────────────────────────────────
-DB_DIR = os.path.join(DATASET_DIR, "vector_db")
-YOLO_PATH  = "./best.pt"
-UPLOAD_DIR = "./uploads"
 DATASET_DIR = snapshot_download(
     repo_id="annalee12345/Outift",
     repo_type="dataset",
@@ -32,6 +29,10 @@ DATASET_DIR = snapshot_download(
 )
 
 IMAGE_DIR = os.path.join(DATASET_DIR, "Đã lọc 1")
+DB_DIR = os.path.join(DATASET_DIR, "vector_db")
+
+YOLO_PATH = "./best.pt"
+UPLOAD_DIR = "./uploads
 ANNOTATIONS_FILE   = "./data/annotations.json"
 RATINGS_FILE       = "./data/ratings.json"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -251,11 +252,12 @@ def random_unlabeled(user_id: str = Query(..., description="User ID requesting a
     return JSONResponse(
         status_code=404,
         content={"error": "Images directory not found"}
-        )
+    )
 
     all_images = [
-    f for f in os.listdir(IMAGE_DIR)
-    if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+        f
+        for f in os.listdir(IMAGE_DIR)
+        if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
     ]
     if not all_images:
         return JSONResponse(status_code=404, content={"error": "No images in dataset"})
@@ -274,9 +276,9 @@ def random_unlabeled(user_id: str = Query(..., description="User ID requesting a
     chosen = random.choice(pool)
 
     return {
-    "image_id": chosen,
-    "image_url": f"/image?path={chosen}",
-    "annotation_count": ann_count.get(chosen, 0),
+        "image_id": chosen,
+        "image_url": f"/image?path={chosen}",
+        "annotation_count": ann_count.get(chosen, 0),    
     }
 
 
